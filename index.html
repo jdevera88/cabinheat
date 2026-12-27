@@ -54,6 +54,19 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,Se
 .cb.ok{font-size:16px;letter-spacing:1px}
 .raw{font-family:ui-monospace,monospace;font-size:11px;color:var(--dim);text-align:center;margin-top:10px}
 .raw.new{color:var(--heat);font-weight:700}
+.nsw{margin-top:8px;font-size:12px;color:var(--dim)}
+.nsw b{color:var(--txt);font-weight:600}
+.sb{display:block;width:100%;height:42px;margin:6px 0;border-radius:12px;border:1px solid var(--line);background:#1d222b;color:var(--txt);font-size:18px;font-weight:700;cursor:pointer}
+.sb:active{transform:scale(.96);background:#262c37}
+.sb.ok{font-size:14px;letter-spacing:1px;margin-top:10px}
+.spd{font-size:40px;font-weight:700;color:var(--heat);line-height:1.1;margin-top:4px}
+.row .mini{display:flex;flex-direction:column;align-items:center}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:14px;margin-right:4px}
+.sig i{display:block;width:4px;border-radius:1px;background:#2a303b}
+.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:7px}.sig i:nth-child(3){height:10px}.sig i:nth-child(4){height:14px}
+.sig.b1 i:nth-child(-n+1),.sig.b2 i:nth-child(-n+2),.sig.b3 i:nth-child(-n+3),.sig.b4 i:nth-child(-n+4){background:var(--ok,#34d399)}
+.sig.b1 i:nth-child(1){background:#f87171}
+.dbm{font-size:11px;color:var(--dim);margin-right:10px}
 .lvcard{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 .lvhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .lvnow{font-size:13px;color:var(--dim)}
@@ -86,14 +99,14 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,Se
 <path d="M90 36 L116 32 L90 39 Z" fill="#2b2f36"/>
 <g class="wing2"><path d="M60 42 C52 14 40 2 30 0 C40 16 46 30 54 46 Z" fill="#c9f5ff" opacity=".55"/></g>
 </svg><div class="title">Cabin Heat</div></div>
-    <div class="link"><span class="dot" id="dot"></span><span id="lk">connected</span></div></div>
+    <div class="link"><span class="sig" id="sig"><i></i><i></i><i></i><i></i></span><span class="dbm" id="dbm"></span><span class="dot" id="dot"></span><span id="lk">connected</span></div></div>
   <div class="card" id="card">
     <div class="dial">
       <svg viewBox="0 0 200 200"><circle class="trk" cx="100" cy="100" r="84" stroke-dasharray="396 528"/>
       <circle class="val" id="arc" cx="100" cy="100" r="84" stroke-dasharray="396 528" stroke-dashoffset="396"/></svg>
       <div class="mid"><div class="lbl">Cabin</div>
         <div class="temp" id="t">--<small>&deg;F</small></div>
-        <div class="pill" id="st">Starting</div></div>
+        <div class="pill" id="st">Starting</div><div class="nsw">next switch <b id="wt">--</b></div></div>
     </div>
     <div class="set">
       <button class="btn" onclick="chg(-1)">&minus;</button>
@@ -107,18 +120,14 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,Se
       <div class="v" id="hs">--</div>
       <div class="lbl" id="hst" style="margin-top:4px;text-transform:none;letter-spacing:0">--</div>
       <div class="tag" id="mtag">AUTO</div><br><button class="autob" id="autob" onclick="setMode('auto')">Back to AUTO</button></div>
-    <div class="mini"><div class="lbl">Next switch</div><div class="v" id="wt">--</div></div>
+    <div class="mini"><div class="lbl">Speed</div>
+      <button class="sb" onclick="act('/step?d=1')" aria-label="Up">&#9650;</button>
+      <div class="spd" id="spd">H--</div>
+      <div class="lbl" id="lvn" style="text-transform:none;letter-spacing:0">--</div>
+      <button class="sb" onclick="act('/step?d=-1')" aria-label="Down">&#9660;</button>
+      <button class="sb ok" onclick="act('/ok')">OK</button></div>
   </div>
-  <div class="lvcard">
-    <div class="lvhead"><div class="lbl">Speed</div><div class="lvnow" id="lvn">--</div></div>
-    <div class="lvs" id="lvs"></div>
-    <div class="ctl">
-      <button class="cb" onclick="act('/step?d=-1')" aria-label="Down">&#9660;</button>
-      <button class="cb ok" onclick="act('/ok')">OK</button>
-      <button class="cb" onclick="act('/step?d=1')" aria-label="Up">&#9650;</button>
-    </div>
-    <div class="raw" id="raw">--</div>
-  </div>
+  <div class="raw" id="raw">--</div>
   <div class="wifi"><div><div class="lbl">Wi-Fi</div><b id="ws">--</b></div><div style="text-align:right"><div class="lbl">Password</div><b id="wp">--</b></div></div>
   <div class="foot">Bluetooth &middot; Power = manual on/off &middot; AUTO = thermostat</div>
 </div>
@@ -161,10 +170,18 @@ function draw(d){
   if(!busy){sp=d.sp;$('sp').innerHTML=sp.toFixed(0)+'&deg;';}
   var lo=40,hi=90,f=d.fault?0:Math.min(1,Math.max(0,(d.t-lo)/(hi-lo)));
   $('arc').style.strokeDashoffset=396*(1-f);
-  $('hs').textContent=d.on?'ON':'OFF';$('hs').style.color=d.on?'var(--heat)':'var(--cool)';$('pwr').className='pwr'+(d.on?' on':'');
+  var hs,hc;
+  if(d.hst=='cooling down'){hs='COOLING';hc='var(--cool)';}
+  else if(d.hst=='starting'||d.hst=='warming up'){hs=d.on?'STARTING':'turning off\u2026';hc='var(--heat)';}
+  else if(d.real){hs=d.on?'ON':'turning off\u2026';hc='var(--heat)';}
+  else if(d.hst=='no signal'){hs=d.on?'ON?':'OFF?';hc='var(--dim)';}
+  else{hs=d.on?'turning on\u2026':'OFF';hc=d.on?'var(--heat)':'var(--dim)';}
+  $('hs').textContent=hs;$('hs').style.color=hc;$('pwr').className='pwr'+(d.on?' on':'');
   if(d.raw!==undefined){var nw=/^state /.test(d.hst);$('raw').textContent=d.raw?('heater says: '+d.raw+(nw?'  \u2190 NEW CODE':'')):'heater says: --';$('raw').className='raw'+(nw?' new':'');}
   $('wt').textContent=d.wait>0?Math.floor(d.wait/60)+':'+('0'+d.wait%60).slice(-2):'ready';
-  if(d.max)lvs(d);
+  var rs=d.rssi||-120,bars=d.hst=='no signal'?0:(rs>=-65?4:rs>=-75?3:rs>=-85?2:rs>=-95?1:0);$('sig').className='sig b'+bars;$('dbm').textContent=bars?rs+' dBm':'no rf';
+  $('spd').textContent=d.lv?'H'+d.lv:'H--';
+  $('lvn').textContent=!d.real?'not running':(d.tlv&&d.lv!=d.tlv?'\u2192 H'+d.tlv:'running');
   if(d.hst!==undefined)$('hst').textContent=(d.paired?d.hst:'no signal')+(d.volt>0?' \u00b7 '+d.volt.toFixed(1)+'V':'')+(d.htemp>-900?' \u00b7 '+d.htemp+'\u00b0F':'');
   if(d.mode!==undefined){var man=d.mode!='auto';$('mtag').textContent=man?('MANUAL '+d.mode.toUpperCase()):'AUTO';$('mtag').className='tag'+(man?' man':'');$('autob').style.display=man?'inline-block':'none';ON=d.on;}
   if(d.ssid){$('ws').textContent=d.ssid;$('wp').textContent=d.pw;}

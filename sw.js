@@ -1,7 +1,7 @@
-// Cabin Heat service worker - v4
+// Cabin Heat service worker - v6
 // Network first: always loads the newest page from GitHub when online,
 // falls back to the saved copy when offline.
-const CACHE = 'cabinheat-v4';
+const CACHE = 'cabinheat-v6';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
